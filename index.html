@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Pricing Tool - برنامج تسعير المنتجات</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f4f6fb;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .app {
+      background: #ffffff;
+      margin: 20px;
+      padding: 20px 24px;
+      max-width: 500px;
+      width: 100%;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.07);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.4rem;
+      text-align: center;
+      color: #1c3d5a;
+    }
+    h2 {
+      font-size: 1rem;
+      margin-top: 24px;
+      color: #1c3d5a;
+    }
+    label {
+      display: block;
+      margin: 10px 0 4px;
+      font-size: 0.9rem;
+      color: #333;
+    }
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #ccd4e0;
+      font-size: 0.9rem;
+    }
+    input:focus {
+      outline: none;
+      border-color: #3469c6;
+      box-shadow: 0 0 0 2px rgba(52,105,198,0.15);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+    .row > div { flex: 1; }
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 999px;
+      border: none;
+      background: #3469c6;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #264f97; }
+    .results {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0f4ff;
+      font-size: 0.92rem;
+    }
+    .results p {
+      margin: 4px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+    .results span.value { font-weight: bold; }
+    .note {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #777;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Smart Pricing Tool<br>برنامج تسعير المنتجات الصغيرة</h1>
+
+    <label for="productName">اسم المنتج (اختياري)</label>
+    <input id="productName" type="text" placeholder="مثال: قطعة كيك صغيرة">
+
+    <h2>١) بيانات التكلفة</h2>
+
+    <label for="unitCost">تكلفة الوحدة (ريال)</label>
+    <input id="unitCost" type="number" min="0" step="0.01" placeholder="مثال: 5">
+
+    <div class="row">
+      <div>
+        <label for="overheadPercent">نسبة التكاليف الإضافية %</label>
+        <input id="overheadPercent" type="number" min="0" step="1" value="10">
+      </div>
+      <div>
+        <label for="profitPercent">نسبة هامش الربح %</label>
+        <input id="profitPercent" type="number" min="0" step="1" value="30">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="taxPercent">نسبة الضريبة %</label>
+        <input id="taxPercent" type="number" min="0" step="1" value="15">
+      </div>
+      <div>
+        <label for="discountPercent">خصم ترويجي (اختياري) %</label>
+        <input id="discountPercent" type="number" min="0" step="1" value="0">
+      </div>
+    </div>
+
+    <button onclick="calculatePrice()">احسب سعر البيع المناسب</button>
+
+    <div class="results" id="results" style="display:none;">
+      <p>
+        <span>تكلفة الوحدة بعد إضافة التكاليف الإضافية:</span>
+        <span class="value" id="costWithOverhead"></span>
+      </p>
+      <p>
+        <span>سعر البيع قبل الضريبة:</span>
+        <span class="value" id="priceBeforeTax"></span>
+      </p>
+      <p>
+        <span>سعر البيع بعد الضريبة:</span>
+        <span class="value" id="priceAfterTax"></span>
+      </p>
+      <p>
+        <span>سعر البيع بعد الخصم (إن وجد):</span>
+        <span class="value" id="finalPrice"></span>
+      </p>
+    </div>
+
+    <div class="note">
+      يعتمد التسعير على المعادلة:<br>
+      سعر البيع = التكلفة × (1 + التكاليف الإضافية) × (1 + هامش الربح) × (1 + الضريبة) − الخصم
+    </div>
+  </div>
+
+  <script>
+    function formatPrice(value) {
+      if (isNaN(value)) return "-";
+      return value.toFixed(2) + " ر.س";
+    }
+
+    function calculatePrice() {
+      const unitCost        = parseFloat(document.getElementById('unitCost').value);
+      const overheadPercent = parseFloat(document.getElementById('overheadPercent').value) || 0;
+      const profitPercent   = parseFloat(document.getElementById('profitPercent').value) || 0;
+      const taxPercent      = parseFloat(document.getElementById('taxPercent').value) || 0;
+      const discountPercent = parseFloat(document.getElementById('discountPercent').value) || 0;
+
+      if (isNaN(unitCost) || unitCost <= 0) {
+        alert('من فضلك أدخلي تكلفة الوحدة أولاً.');
+        return;
+      }
+
+      const overheadFactor = 1 + overheadPercent / 100;
+      const profitFactor   = 1 + profitPercent / 100;
+      const taxFactor      = 1 + taxPercent / 100;
+      const discountFactor = 1 - (discountPercent > 0 ? discountPercent / 100 : 0);
+
+      const costWithOverhead = unitCost * overheadFactor;
+      const priceBeforeTax   = costWithOverhead * profitFactor;
+      const priceAfterTax    = priceBeforeTax * taxFactor;
+      const finalPrice       = priceAfterTax * discountFactor;
+
+      document.getElementById('costWithOverhead').textContent = formatPrice(costWithOverhead);
+      document.getElementById('priceBeforeTax').textContent   = formatPrice(priceBeforeTax);
+      document.getElementById('priceAfterTax').textContent    = formatPrice(priceAfterTax);
+      document.getElementById('finalPrice').textContent       = formatPrice(finalPrice);
+
+      document.getElementById('results').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
